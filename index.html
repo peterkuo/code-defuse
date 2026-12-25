@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="code-defuse — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Code Defuse — Zero-server 2-phone cooperative bomb defusal synced purely by a 4-character deterministic seed.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="code-defuse">
-  <meta property="og:description" content="code-defuse — a simple offline counter for phones, tablets and desktops.">
-  <title>code-defuse</title>
+  <meta property="og:title" content="Code Defuse">
+  <meta property="og:description" content="Zero-server 2-phone cooperative bomb defusal synced purely by a 4-character deterministic seed.">
+  <title>Code Defuse</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,10 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./symbols.js"></script>
+  <script defer src="./game-core.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./qr.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,25 +28,173 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">code-defuse</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="brandTitle" data-text="appTitle">Code Defuse</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <div class="top-controls">
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false"></button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="sync-bar" aria-label="Mission code sync">
+      <div class="sync-row sync-code-row">
+        <label class="code-field" for="codeInput">
+          <span class="field-caption" data-text="missionCode">Mission Code</span>
+          <input id="codeInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="4" value="K7M2" dir="ltr">
+        </label>
+        <span id="dailyTag" class="pill-badge" data-text="dailyBadge" hidden>DAILY</span>
+        <div class="sync-actions">
+          <button id="dailyBtn" class="chip-btn" type="button" data-text="dailyBtn">Daily</button>
+          <button id="newCodeBtn" class="chip-btn" type="button" data-text="newCode">New</button>
+          <button id="shareBtn" class="chip-btn accent-outline" type="button" data-text="shareBtn">Share / QR</button>
+        </div>
+      </div>
+      <div class="sync-row sync-role-row">
+        <div class="role-switch" role="group" aria-label="Role">
+          <button id="roleDefuserBtn" class="role-btn" type="button" aria-pressed="true" data-text="roleDefuser">Defuser</button>
+          <button id="roleExpertBtn" class="role-btn" type="button" aria-pressed="false" data-text="roleExpert">Expert</button>
+        </div>
+        <span id="statsSummary" class="stats-pill" dir="ltr"></span>
+      </div>
+      <p id="syncHint" class="sync-hint" data-text="codeHint">Enter the same 4-char code on both phones. Zero network required.</p>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <section id="defuserView" class="bomb-chassis" aria-label="Defuser bomb unit">
+      <div class="casing-rail">
+        <div class="casing-tag">
+          <span class="tag-k" data-text="serialLabel">SN</span>
+          <strong id="casingSerial" class="tag-v" dir="ltr">A4K9</strong>
+        </div>
+        <div class="casing-tag">
+          <span class="tag-k" data-text="batLabel">BAT</span>
+          <span id="casingBatteries" class="bat-group" aria-label="Batteries"></span>
+        </div>
+        <div id="casingIndicators" class="ind-group"></div>
+      </div>
+
+      <div class="timer-bar">
+        <div class="timer-readout-wrap">
+          <output id="timerDisplay" class="led-clock" dir="ltr">03:00</output>
+          <span id="roundStatusText" class="round-status" data-text="statusIdle">Ready</span>
+        </div>
+        <div class="strikes-wrap">
+          <span class="tag-k" data-text="strikesLabel">STRIKES</span>
+          <div id="strikeLeds" class="strike-leds" dir="ltr"></div>
+        </div>
+        <div class="timer-cta">
+          <button id="startBtn" class="primary-btn" type="button" data-text="startMission">Arm &amp; Start</button>
+          <span id="progressPill" class="progress-pill" dir="ltr">0/3</span>
+        </div>
+      </div>
+
+      <div class="modules-grid">
+        <article id="modWiresCard" class="module-card">
+          <div class="module-head">
+            <span class="module-label" data-text="modWires">01 · WIRES</span>
+            <span id="wiresLed" class="mod-led" aria-label="Wires status"></span>
+          </div>
+          <div id="wiresMount" class="wires-mount"></div>
+        </article>
+
+        <article id="modKeypadCard" class="module-card">
+          <div class="module-head">
+            <span class="module-label" data-text="modKeypad">02 · KEYPAD</span>
+            <span id="keypadProgress" class="mini-progress" dir="ltr">0/4</span>
+            <span id="keypadLed" class="mod-led" aria-label="Keypad status"></span>
+          </div>
+          <div id="keypadMount" class="keypad-grid"></div>
+        </article>
+
+        <article id="modDialCard" class="module-card">
+          <div class="module-head">
+            <span class="module-label" data-text="modDial">03 · FREQUENCY</span>
+            <span id="dialLed" class="mod-led" aria-label="Frequency status"></span>
+          </div>
+          <div class="dial-oled">
+            <div class="oled-group">
+              <span class="oled-k" data-text="dialBand">BAND</span>
+              <strong id="dialBandText" class="oled-band" dir="ltr">α</strong>
+            </div>
+            <div class="oled-group">
+              <span class="oled-k" data-text="dialLeds">LEDS</span>
+              <div id="dialStatusLeds" class="pip-row" dir="ltr"></div>
+            </div>
+          </div>
+          <div class="dial-stage">
+            <div id="dialKnob" class="dial-knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-label="Frequency dial">
+              <div class="dial-ticks" id="dialTicks"></div>
+              <div id="dialRotor" class="dial-rotor"><span class="dial-needle"></span></div>
+            </div>
+            <div class="dial-readout-row" dir="ltr">
+              <button id="dialPrevBtn" class="step-btn" type="button" aria-label="Previous frequency">−</button>
+              <output id="dialFreqText" class="freq-readout">88.0</output>
+              <button id="dialNextBtn" class="step-btn" type="button" aria-label="Next frequency">+</button>
+            </div>
+            <button id="dialLockBtn" class="lock-btn" type="button" data-text="lockAction">LOCK</button>
+          </div>
+          <p class="module-hint" data-text="dialTargetHint">Tune frequency, then LOCK</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="expertView" class="manual-sheet" aria-label="Expert field manual" hidden>
+      <div class="manual-head">
+        <div>
+          <h1 class="manual-title" data-text="expertTitle">FIELD MANUAL</h1>
+          <p class="manual-sub" data-text="expertSubtitle">Guide your teammate from spoken clues only.</p>
+        </div>
+        <div class="manual-code-box" dir="ltr">
+          <span class="tag-k" data-text="missionCode">Code</span>
+          <strong id="manualCodeBadge">K7M2</strong>
+        </div>
+      </div>
+
+      <div class="manual-grid">
+        <article class="manual-panel">
+          <div class="manual-panel-head">
+            <h2 data-text="modWires">01 · WIRES</h2>
+          </div>
+          <p class="manual-note" data-text="expertWiresHint">Check top to bottom. Cut on the FIRST match.</p>
+          <ol id="expertWiresMount" class="rule-tree"></ol>
+        </article>
+
+        <article class="manual-panel">
+          <div class="manual-panel-head">
+            <h2 data-text="modKeypad">02 · KEYPAD</h2>
+          </div>
+          <p class="manual-note" data-text="expertKeypadHint">Match the 1 column with all 4 symbols. Press top → bottom.</p>
+          <div id="expertKeypadMount" class="symbol-cols"></div>
+        </article>
+
+        <article class="manual-panel">
+          <div class="manual-panel-head">
+            <h2 data-text="modDial">03 · FREQUENCY</h2>
+          </div>
+          <p class="manual-note" data-text="expertDialHint">Match lit LED count &amp; band, then apply shift badge if lit.</p>
+          <div id="expertDialModBadge" class="shift-badge"></div>
+          <div id="expertDialMount" class="freq-matrix-wrap"></div>
+        </article>
+      </div>
+    </section>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+    <p data-text="helpOverview"></p>
+    <p class="dialog-note" data-text="soundHint"></p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +220,53 @@
       <p data-text="author"></p>
       <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
     </footer>
+  </dialog>
+
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="shareTitle" data-text="shareTitle">Share Expert Manual</h2>
+      <button id="shareCloseBtn" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-note" data-text="shareHint">Scan on the second phone to open this exact bomb in Expert mode.</p>
+    <div class="share-code-hero" dir="ltr" id="shareCodeHero">K7M2</div>
+    <div id="qrContainer" class="qr-box" aria-label="QR Code"></div>
+    <div id="shareUrlText" class="share-url" dir="ltr"></div>
+    <div class="dialog-actions">
+      <button id="copyLinkBtn" class="primary-btn" type="button" data-text="copyLink">Copy Expert Link</button>
+      <button id="nativeShareBtn" class="chip-btn" type="button" data-text="nativeShare" hidden>Share…</button>
+    </div>
+  </dialog>
+
+  <dialog id="resultDialog" aria-labelledby="resultTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="resultTitle">DEFUSED</h2>
+      <button id="resultCloseBtn" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="result-meta" dir="ltr">
+      <span id="resultCodeBadge" class="pill-code">K7M2</span>
+      <span id="resultDailyBadge" class="pill-badge" data-text="dailyBadge" hidden>DAILY</span>
+    </div>
+    <p id="resultReason" class="dialog-note"></p>
+    <div class="result-stats">
+      <div class="stat-box">
+        <span data-text="resultTimeLeft">Time Left</span>
+        <strong id="resultTimeValue" dir="ltr">00:00</strong>
+      </div>
+      <div class="stat-box">
+        <span data-text="resultStrikes">Strikes</span>
+        <strong id="resultStrikeValue" dir="ltr">0/3</strong>
+      </div>
+      <div class="stat-box">
+        <span data-text="resultBestDaily">Daily Best</span>
+        <strong id="resultBestValue" dir="ltr">—</strong>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button id="copyReportBtn" class="primary-btn" type="button" data-text="copyReport">Copy Report</button>
+      <button id="retrySameBtn" class="chip-btn" type="button" data-text="retrySame">Retry Code</button>
+      <button id="playNewBtn" class="chip-btn" type="button" data-text="playNew">New Bomb</button>
+      <button id="inspectManualBtn" class="chip-btn" type="button" data-text="inspectManual">View Manual</button>
+    </div>
   </dialog>
 </body>
 </html>

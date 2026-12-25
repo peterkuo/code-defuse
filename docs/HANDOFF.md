@@ -1,41 +1,59 @@
 # code-defuse 接手紀錄
 
-## 施工前查核與適用條件
+## 目標與使用情境
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- 《零連線雙機密語拆彈 Code Defuse》（`v001 · Beta`）：雙人雙機、零伺服器／零 WebRTC／完全可離線運作的合作拆彈遊戲。
+- 兩台手機只需輸入同一組 4 碼英數任務代碼（如 `K7M2`），透過 `hashSeed`（FNV-1a）→ `mulberry32` 確定性種子生成完全對應的炸彈與決策樹手冊。
+- 支援**拆彈員（Defuser）**與**手冊員（Expert）**雙視角切換、一鍵產生新代碼＋本機離線 QR／連結直開手冊員視角（`?code=XXXX&role=expert`）、每日固定挑戰（本地日期種子）、通關剩餘秒數戰報複製與本地通關／今日最佳紀錄。
+- 裝置目標：手機直握（`390×844`）與桌機瀏覽器（`1280×800`）雙端適配，純靜態 HTML/CSS/JS，零外部 CDN／圖片／音檔。
 
-## 預覽編號
+## 檔案分工、資料保存、版本與快取機制
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `index.html`：主頁面（含頂列、代碼同步列、拆彈員炸彈機殼、手冊員視覺手冊、說明／分享 QR／結算對話框）。`helpDialog` 置于最前，確保 `site.js` 正確判斷說明視窗開啟狀態。
+- `style.css`：工業極簡高對比樣式，無 `url()` / `@import`，保留 `env(safe-area-inset-top)` 與 `--top-gap`，旋鈕區採 `touch-action: none`，數字讀數採 `tabular-nums`。
+- `game-core.js`：零 DOM 純邏輯核心（FNV-1a、Mulberry32、代碼正規化、每日代碼、炸彈與 3 模組生成、規則樹驗證、唯一符號欄位驗證、頻率矩陣與偏移評估、遊戲狀態機、倒數與戰報格式化）。
+- `symbols.js`：12 組原創幾何向量 SVG 符號與 6 色電線色盲友善標記（● ■ ▲ ◆ × ━）。
+- `audio.js`：純 WebAudio 合成音效（滴答、剪線喀擦、按鍵、旋鈕檔位、模組解除和弦、失誤警報、通關和弦、引爆低音），首次手勢啟動並支援靜音鍵保存。
+- `qr.js`：提取自本機 `webapp-kit/tools/catalog-qr.mjs`（`@paulmillr/qr` 0.3.0 MIT），直接呼叫 `QrEncode(url, 'svg', { border: 2 })`。
+- `app.js`：UI 渲染、指標拖曳旋鈕、計時迴圈、URL 參數匯入（`?code=`、`?role=expert`）、戰報與分享複製、`localStorage` 保存；以 `count = 1/0` 對接 `site.js` 防止拆彈途中自動重載更新。
+- `locales.js`：保留 18 語系完整架構與 starter 鍵值，完整實作 `zh-TW` 與 `en` 遊戲 UI 文案（其餘 16 語系含標題與核心鍵及英文回退）。
+- `tools/directory-names.json`：已補齊全部 18 語系在地化名稱。
+- `tools/icons.mjs`：原創程式生成 `icons/app-{180,192,512}.png`（深灰金屬機殼、LED 條與剪斷紅線）。
+- 資料保存（`localStorage` 僅用 `getItem`/`setItem`/`removeItem`）：`code-defuse.language`、`code-defuse.muted`、`code-defuse.stats`。
+- 版號：`version.js` 維持 `const RELEASE = 'v001';`，UI 顯示 `v001 · Beta`。
+- 快取：`sw.js` 已納入所有靜態資源（含 `game-core.js`、`symbols.js`、`audio.js`、`qr.js`），瀏覽器與獨立安裝版快取隔離。
 
-## 歷史版本
+## 單檔離線版產生與驗收、授權和素材來源
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- 執行 `node tools/prepare-preview.mjs` 產生 `offline.html` 並同步 `v001`。
+- `qr.js`（`@paulmillr/qr` MIT）已於 `docs/RIGHTS.md` 與 `qr.js` 檔頭完整署名。
+- 無 `.github/workflows/verify.yml`（已依指示移除以避免本機 token 缺少 workflow scope 阻擋 push）。
 
 ## 正式站瀏覽統計
 
-- 使用 taione 的 GoatCounter，限定正式站 /code-defuse/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- 保留 `site.js` GoatCounter 固定路徑 `/code-defuse/` 與標題 `code-defuse`，排除 `?code=`、`?role=` 等查詢參數；離線、預覽與下載版皆停用。
 
-## 共用測試清單
+## 本機預覽、測試、建置及發布指令
 
-依 webapp-kit 的 publishing.md 把 code-defuse 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+```sh
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+```
 
-## GitHub 公開目錄與頂端驗收
+## GitHub 儲存庫、分支、Pages 來源、正式網址
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
+- 分支：`main`
+- 預計儲存庫：`https://github.com/peterkuo/code-defuse`
+- 預計正式網址：`https://peterkuo.github.io/code-defuse/`
+- **公開目錄 `webApps`**：依指示本對話不修改 `webApps`，由主排程對話統一處理。
 
-## 專案狀態
+## 已測項目與結果、實機待測項目
 
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
+- 待執行並回報：`prepare-preview.mjs`、`node --test tools/verify.mjs`、`node --check`、核心邏輯單元測試、`1280×800` 與 `390×844` 無頭溢位檢查。
+- 實機待測：iOS Safari / Android Chrome 主畫面安裝、兩支實體手機斷網同步實玩、WebAudio 實際音量與震動體感、實機 QR 掃描跳轉。
 
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
+## 已知限制與下一步
 
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 僅 `zh-TW`、`en` 完整在地化全部遊戲細節字串，`zh-CN`/`ja`/`ko`/`de`/`ar` 含主要標題與角色名，其餘語系遊戲操作字串暫以英文回退（說明、安裝、更新、作者與歷史版本維持 18 語系完整翻譯）。
+- 未來可擴充：更多模組種類（摩斯密碼、記憶按鍵）、難度選單或 2-碼校驗和防輸錯提示。
