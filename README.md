@@ -1,6 +1,6 @@
 https://peterkuo.github.io/code-defuse/
 
-# Code Defuse · 零連線雙機密語拆彈 (`v001 · Beta`)
+# Code Defuse · 零連線雙機密語拆彈 (`v002 · Beta`)
 
 Zero-server two-phone cooperative bomb defusal game synced purely by a **4-character deterministic mission code** (FNV-1a hash → Mulberry32 PRNG). No internet connection, no WebRTC, no backend required.
 

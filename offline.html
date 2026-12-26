@@ -148,10 +148,40 @@ button:active { filter: brightness(0.93); }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 12px 14px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+.sync-bar.is-compact {
+  padding: 6px 10px;
+}
+.sync-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.compact-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.compact-role {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.compact-btn {
+  padding: 4px 10px;
+  font-size: 0.84rem;
+}
+.sync-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .sync-row {
   display: flex;
@@ -258,7 +288,7 @@ button:active { filter: brightness(0.93); }
   color: var(--muted);
 }
 
-/* Primary action */
+/* Primary & secondary actions */
 .primary-btn {
   min-height: 44px;
   padding: 8px 16px;
@@ -266,6 +296,32 @@ button:active { filter: brightness(0.93); }
   border-radius: 10px;
   background: var(--accent);
   color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.ghost-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #4c565e;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--chassis-muted);
+  font-weight: 600;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.ghost-btn:hover {
+  border-color: #7c8790;
+  color: var(--chassis-ink);
+}
+.danger-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #b42f26;
+  border-radius: 10px;
+  background: #b42f26;
+  color: #ffffff;
   font-weight: 700;
   font-size: 0.95rem;
   white-space: nowrap;
@@ -288,6 +344,18 @@ button:active { filter: brightness(0.93); }
 }
 .bomb-chassis.defused-glow {
   box-shadow: inset 0 0 0 3px var(--led-green);
+}
+
+.hud-sticky {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  background: var(--chassis);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 4px;
+  border-radius: 12px;
 }
 
 .casing-rail {
@@ -937,6 +1005,11 @@ button:active { filter: brightness(0.93); }
   border: 1px solid #00000040;
   flex-shrink: 0;
 }
+.swatch-glyph {
+  font-size: 0.78rem;
+  line-height: 1;
+  color: var(--muted);
+}
 
 /* Expert Symbol Columns */
 .symbol-cols {
@@ -998,6 +1071,11 @@ button:active { filter: brightness(0.93); }
   font-weight: 700;
   flex-wrap: wrap;
 }
+.shift-badge.reveal-hit {
+  background: #d6ede0;
+  border: 2px solid var(--accent);
+  color: #164028;
+}
 .freq-matrix-wrap { overflow-x: auto; }
 .freq-matrix {
   width: 100%;
@@ -1024,6 +1102,22 @@ button:active { filter: brightness(0.93); }
   background: #d6ede0;
   color: #164028;
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+.freq-matrix td.reveal-base {
+  background: #fbf4df;
+  color: #5d4206;
+  outline: 2px dashed #9e751d;
+  outline-offset: -3px;
+}
+.reveal-shifted {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
 }
 .lit-chip-row {
   display: inline-flex;
@@ -1192,9 +1286,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #versions [hidden] { display: none; }
 #versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-/* Fixed Toast (never shifts layout) */
+/* Fixed Toast (Top Layer popover + never shifts layout) */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: 50%;
   bottom: max(18px, env(safe-area-inset-bottom, 18px));
   transform: translateX(-50%);
@@ -1208,16 +1305,57 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   pointer-events: none;
   white-space: nowrap;
 }
+.toast:popover-open {
+  display: block;
+}
 
-/* Mobile tightening (390x844 clean zero overflow) */
+/* Mobile tightening (390x844 clean zero overflow + compact sticky HUD) */
+@media (max-width: 600px) {
+  .bomb-chassis.is-armed .hud-sticky {
+    gap: 5px;
+    padding: 2px 0 6px;
+    box-shadow: 0 6px 12px -8px #000000cc;
+  }
+  .bomb-chassis.is-armed .casing-rail {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  .bomb-chassis.is-armed .timer-bar {
+    padding: 6px 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .bomb-chassis.is-armed .led-clock {
+    font-size: 1.4rem;
+    padding: 4px 8px;
+    min-width: 5ch;
+  }
+  .bomb-chassis.is-armed .round-status,
+  .bomb-chassis.is-armed .strikes-wrap .tag-k {
+    display: none;
+  }
+  .bomb-chassis.is-armed .strike-led {
+    width: 20px;
+    height: 20px;
+    font-size: 0.78rem;
+  }
+  .bomb-chassis.is-armed .progress-pill {
+    padding: 4px 7px;
+    font-size: 0.8rem;
+  }
+  .bomb-chassis.is-armed .ghost-btn {
+    padding: 4px 8px;
+    font-size: 0.78rem;
+  }
+}
+
 @media (max-width: 460px) {
   .shell { gap: 10px; }
-  .sync-bar { padding: 10px; }
+  .sync-bar { padding: 9px 10px; }
   .sync-actions { width: 100%; }
   .sync-actions .chip-btn { flex: 1 1 auto; padding-inline: 8px; font-size: 0.85rem; }
-  .timer-bar { padding: 9px 10px; gap: 8px; }
-  .timer-cta { width: 100%; justify-content: space-between; }
-  .timer-cta .primary-btn { flex: 1; }
+  .timer-bar { padding: 8px 10px; gap: 8px; }
+  .timer-cta { width: auto; justify-content: flex-end; }
   .bomb-chassis { padding: 10px; }
   .manual-sheet { padding: 12px; }
   #language { min-width: 96px; max-width: 122px; font-size: 0.85rem; }
@@ -1250,54 +1388,64 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
     </header>
 
-    <section class="sync-bar" aria-label="Mission code sync">
-      <div class="sync-row sync-code-row">
-        <label class="code-field" for="codeInput">
-          <span class="field-caption" data-text="missionCode">Mission Code</span>
-          <input id="codeInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="4" value="K7M2" dir="ltr">
-        </label>
-        <span id="dailyTag" class="pill-badge" data-text="dailyBadge" hidden>DAILY</span>
-        <div class="sync-actions">
-          <button id="dailyBtn" class="chip-btn" type="button" data-text="dailyBtn">Daily</button>
-          <button id="newCodeBtn" class="chip-btn" type="button" data-text="newCode">New</button>
-          <button id="shareBtn" class="chip-btn accent-outline" type="button" data-text="shareBtn">Share / QR</button>
+    <section id="syncBar" class="sync-bar" aria-label="Mission code sync">
+      <div id="syncCompact" class="sync-compact" hidden>
+        <div class="compact-info">
+          <span id="compactCodeBadge" class="pill-code" dir="ltr">K7M2</span>
+          <span id="compactRoleBadge" class="compact-role" data-text="roleDefuser">Defuser</span>
+        </div>
+        <button id="syncExpandBtn" class="chip-btn compact-btn" type="button" data-text="changeBomb">Code / Role</button>
+      </div>
+      <div id="syncExpanded" class="sync-expanded">
+        <div class="sync-row sync-code-row">
+          <label class="code-field" for="codeInput">
+            <span class="field-caption" data-text="missionCode">Mission Code</span>
+            <input id="codeInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="4" value="K7M2" dir="ltr">
+          </label>
+          <span id="dailyTag" class="pill-badge" data-text="dailyBadge" hidden>DAILY</span>
+          <div class="sync-actions">
+            <button id="dailyBtn" class="chip-btn" type="button" data-text="dailyBtn">Daily</button>
+            <button id="newCodeBtn" class="chip-btn" type="button" data-text="newCode">New</button>
+            <button id="shareBtn" class="chip-btn accent-outline" type="button" data-text="shareBtn">Teammate QR</button>
+          </div>
+        </div>
+        <div class="sync-row sync-role-row">
+          <div class="role-switch" role="group" aria-label="Role">
+            <button id="roleDefuserBtn" class="role-btn" type="button" aria-pressed="true" data-text="roleDefuser">Defuser</button>
+            <button id="roleExpertBtn" class="role-btn" type="button" aria-pressed="false" data-text="roleExpert">Expert</button>
+          </div>
+          <span id="statsSummary" class="stats-pill" dir="ltr"></span>
         </div>
       </div>
-      <div class="sync-row sync-role-row">
-        <div class="role-switch" role="group" aria-label="Role">
-          <button id="roleDefuserBtn" class="role-btn" type="button" aria-pressed="true" data-text="roleDefuser">Defuser</button>
-          <button id="roleExpertBtn" class="role-btn" type="button" aria-pressed="false" data-text="roleExpert">Expert</button>
-        </div>
-        <span id="statsSummary" class="stats-pill" dir="ltr"></span>
-      </div>
-      <p id="syncHint" class="sync-hint" data-text="codeHint">Enter the same 4-char code on both phones. Zero network required.</p>
     </section>
 
     <section id="defuserView" class="bomb-chassis" aria-label="Defuser bomb unit">
-      <div class="casing-rail">
-        <div class="casing-tag">
-          <span class="tag-k" data-text="serialLabel">SN</span>
-          <strong id="casingSerial" class="tag-v" dir="ltr">A4K9</strong>
+      <div class="hud-sticky">
+        <div class="casing-rail">
+          <div class="casing-tag">
+            <span class="tag-k" data-text="serialLabel">SN</span>
+            <strong id="casingSerial" class="tag-v" dir="ltr">A4K9</strong>
+          </div>
+          <div class="casing-tag">
+            <span class="tag-k" data-text="batLabel">BAT</span>
+            <span id="casingBatteries" class="bat-group" aria-label="Batteries"></span>
+          </div>
+          <div id="casingIndicators" class="ind-group"></div>
         </div>
-        <div class="casing-tag">
-          <span class="tag-k" data-text="batLabel">BAT</span>
-          <span id="casingBatteries" class="bat-group" aria-label="Batteries"></span>
-        </div>
-        <div id="casingIndicators" class="ind-group"></div>
-      </div>
 
-      <div class="timer-bar">
-        <div class="timer-readout-wrap">
-          <output id="timerDisplay" class="led-clock" dir="ltr">03:00</output>
-          <span id="roundStatusText" class="round-status" data-text="statusIdle">Ready</span>
-        </div>
-        <div class="strikes-wrap">
-          <span class="tag-k" data-text="strikesLabel">STRIKES</span>
-          <div id="strikeLeds" class="strike-leds" dir="ltr"></div>
-        </div>
-        <div class="timer-cta">
-          <button id="startBtn" class="primary-btn" type="button" data-text="startMission">Arm &amp; Start</button>
-          <span id="progressPill" class="progress-pill" dir="ltr">0/3</span>
+        <div class="timer-bar">
+          <div class="timer-readout-wrap">
+            <output id="timerDisplay" class="led-clock" dir="ltr">03:00</output>
+            <span id="roundStatusText" class="round-status" data-text="statusIdle">Ready</span>
+          </div>
+          <div class="strikes-wrap">
+            <span class="tag-k" data-text="strikesLabel">STRIKES</span>
+            <div id="strikeLeds" class="strike-leds" dir="ltr"></div>
+          </div>
+          <div class="timer-cta">
+            <span id="progressPill" class="progress-pill" dir="ltr">0/3</span>
+            <button id="startBtn" class="ghost-btn" type="button" data-text="resetMission" hidden>Reset</button>
+          </div>
         </div>
       </div>
 
@@ -1392,7 +1540,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -1400,6 +1548,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
     <p data-text="helpOverview"></p>
+    <p class="dialog-note" data-text="codeHint"></p>
     <p class="dialog-note" data-text="soundHint"></p>
     <p data-text="fixedVersion"></p>
     <footer>
@@ -1474,8 +1623,20 @@ SOFTWARE.</pre></details>
       <button id="inspectManualBtn" class="chip-btn" type="button" data-text="inspectManual">View Manual</button>
     </div>
   </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle" data-text="confirmResetTitle">Reset this bomb?</h2>
+      <button id="confirmCloseBtn" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p id="confirmMessage" class="dialog-note"></p>
+    <div class="dialog-actions">
+      <button id="confirmCancelBtn" class="chip-btn" type="button" data-text="cancel">Cancel</button>
+      <button id="confirmOkBtn" class="danger-btn" type="button" data-text="confirmResetOk">Reset</button>
+    </div>
+  </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1515,7 +1676,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -1602,7 +1763,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1638,7 +1816,7 @@ const messages = {
     "newCode": "換一組",
     "dailyBtn": "每日",
     "dailyBadge": "每日挑戰",
-    "shareBtn": "分享 / QR",
+    "shareBtn": "邀隊友 / QR",
     "roleDefuser": "拆彈員",
     "roleExpert": "手冊員",
     "codeHint": "兩台手機輸入同一組 4 碼代碼即可同步，完全免連線。",
@@ -1725,7 +1903,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "同步代碼已就緒",
     "defuserRoleNote": "3 個模組 · 3:00 倒數 · 最多失誤 3 次",
-    "expertRoleNote": "決策圖表已與代碼同步"
+    "expertRoleNote": "決策圖表已與代碼同步",
+    "resetMission": "放棄重來",
+    "changeBomb": "換題 / 角色",
+    "collapseBar": "收起",
+    "confirmResetTitle": "放棄並重設本局？",
+    "confirmResetBody": "目前的模組進度與倒數時間將會歸零重來。",
+    "confirmResetOk": "確定重設",
+    "confirmSwitchTitle": "切換至手冊員？",
+    "confirmSwitchBody": "拆彈途中切換角色會放棄並重置本局進度與計時。",
+    "confirmSwitchOk": "重置並切換",
+    "confirmChangeTitle": "放棄目前拆彈並換題？",
+    "confirmChangeBody": "載入其他任務代碼會結束目前的倒數計時。",
+    "confirmChangeOk": "確定換題",
+    "cancel": "取消",
+    "wiresStatusAria": "剪線模組狀態",
+    "keypadStatusAria": "符號鍵盤狀態",
+    "dialStatusAria": "頻率旋鈕狀態",
+    "dialKnobAria": "頻率旋鈕"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1761,7 +1956,7 @@ const messages = {
     "newCode": "换一组",
     "dailyBtn": "每日",
     "dailyBadge": "每日挑战",
-    "shareBtn": "分享 / QR",
+    "shareBtn": "邀队友 / QR",
     "roleDefuser": "拆弹员",
     "roleExpert": "手册员",
     "codeHint": "兩台手機輸入同一組 4 碼代碼即可同步，完全免連線。",
@@ -1848,7 +2043,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "同步代碼已就緒",
     "defuserRoleNote": "3 個模組 · 3:00 倒數 · 最多失誤 3 次",
-    "expertRoleNote": "決策圖表已與代碼同步"
+    "expertRoleNote": "決策圖表已與代碼同步",
+    "resetMission": "放弃重来",
+    "changeBomb": "换题 / 角色",
+    "collapseBar": "收起",
+    "confirmResetTitle": "放弃并重设本局？",
+    "confirmResetBody": "当前的模块进度与倒计时将会归零重来。",
+    "confirmResetOk": "确定重设",
+    "confirmSwitchTitle": "切换至手册员？",
+    "confirmSwitchBody": "拆弹途中切换角色会放弃并重置本局进度与计时。",
+    "confirmSwitchOk": "重置并切换",
+    "confirmChangeTitle": "放弃当前拆弹并换题？",
+    "confirmChangeBody": "载入其他任务代码会结束当前的倒计时。",
+    "confirmChangeOk": "确定换题",
+    "cancel": "取消",
+    "wiresStatusAria": "剪线模块状态",
+    "keypadStatusAria": "符号键盘状态",
+    "dialStatusAria": "频率旋钮状态",
+    "dialKnobAria": "频率旋钮"
   },
   "ja": {
     "name": "日本語",
@@ -1884,7 +2096,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "デイリー",
     "dailyBadge": "DAILY",
-    "shareBtn": "共有 / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "解除担当",
     "roleExpert": "マニュアル",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -1971,7 +2183,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "ko": {
     "name": "한국어",
@@ -2007,7 +2236,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "일일",
     "dailyBadge": "DAILY",
-    "shareBtn": "공유 / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "해체 요원",
     "roleExpert": "매뉴얼",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2094,7 +2323,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "es": {
     "name": "Español",
@@ -2130,7 +2376,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2217,7 +2463,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "pt": {
     "name": "Português",
@@ -2253,7 +2516,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2340,7 +2603,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "fr": {
     "name": "Français",
@@ -2376,7 +2656,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2463,7 +2743,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "de": {
     "name": "Deutsch",
@@ -2499,7 +2796,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Entschärfer",
     "roleExpert": "Handbuch",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2586,7 +2883,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "it": {
     "name": "Italiano",
@@ -2622,7 +2936,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2709,7 +3023,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "ru": {
     "name": "Русский",
@@ -2745,7 +3076,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2832,7 +3163,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "tr": {
     "name": "Türkçe",
@@ -2868,7 +3216,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -2955,7 +3303,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "ar": {
     "name": "العربية",
@@ -2991,7 +3356,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "المفكك",
     "roleExpert": "الدليل",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -3078,7 +3443,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "hi": {
     "name": "हिन्दी",
@@ -3114,7 +3496,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -3201,7 +3583,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "bn": {
     "name": "বাংলা",
@@ -3237,7 +3636,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -3324,7 +3723,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -3360,7 +3776,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -3447,7 +3863,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3483,7 +3916,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -3570,7 +4003,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   },
   "th": {
     "name": "ไทย",
@@ -3606,7 +4056,7 @@ const messages = {
     "newCode": "New",
     "dailyBtn": "Daily",
     "dailyBadge": "DAILY",
-    "shareBtn": "Share / QR",
+    "shareBtn": "Teammate QR",
     "roleDefuser": "Defuser",
     "roleExpert": "Expert",
     "codeHint": "Enter the same 4-char code on both phones. Zero network required.",
@@ -3693,7 +4143,24 @@ const messages = {
     "thenArrow": "→",
     "noCodeBanner": "Sync code ready",
     "defuserRoleNote": "3 modules · 3:00 timer · 3 strikes",
-    "expertRoleNote": "Decision chart synced to code"
+    "expertRoleNote": "Decision chart synced to code",
+    "resetMission": "Reset",
+    "changeBomb": "Code / Role",
+    "collapseBar": "Hide",
+    "confirmResetTitle": "Reset this bomb?",
+    "confirmResetBody": "Current module progress and timer will be reset.",
+    "confirmResetOk": "Reset",
+    "confirmSwitchTitle": "Switch to Expert?",
+    "confirmSwitchBody": "Switching roles mid-round resets the current bomb timer and progress.",
+    "confirmSwitchOk": "Switch & Reset",
+    "confirmChangeTitle": "Abandon current bomb?",
+    "confirmChangeBody": "Loading another mission code ends the active countdown.",
+    "confirmChangeOk": "Switch Code",
+    "cancel": "Cancel",
+    "wiresStatusAria": "Wires status",
+    "keypadStatusAria": "Keypad status",
+    "dialStatusAria": "Frequency status",
+    "dialKnobAria": "Frequency dial"
   }
 };
 
@@ -4289,8 +4756,12 @@ const WIRE_COLOR_META = {
     return state.status;
   }
 
+  function getRemainingSeconds(ms) {
+    return Math.max(0, Math.ceil(ms / 1000));
+  }
+
   function formatClock(ms) {
-    const clamped = Math.max(0, Math.ceil(ms / 1000));
+    const clamped = getRemainingSeconds(ms);
     const min = Math.floor(clamped / 60);
     const sec = clamped % 60;
     return String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
@@ -4298,7 +4769,7 @@ const WIRE_COLOR_META = {
 
   function formatReport(state, options = {}) {
     const code = state.bomb.code;
-    const secs = Math.max(0, Math.round(state.remainingMs / 1000));
+    const secs = getRemainingSeconds(state.remainingMs);
     const dailyTag = options.isDaily ? ' [DAILY]' : '';
     const icon = state.status === 'defused' ? 'DEFUSED' : 'BOOM';
     const url = options.url || `https://peterkuo.github.io/code-defuse/?code=${code}`;
@@ -4337,6 +4808,7 @@ const WIRE_COLOR_META = {
     setDialIndex,
     lockDial,
     tickTimer,
+    getRemainingSeconds,
     formatClock,
     formatReport
   };
@@ -5715,6 +6187,7 @@ const language = el('language');
 const helpDialog = el('helpDialog');
 const shareDialog = el('shareDialog');
 const resultDialog = el('resultDialog');
+const confirmDialog = el('confirmDialog');
 
 // Used by site.js canApplyUpdate(): 0 when idle/finished, 1 when bomb round actively ticking.
 let count = 0;
@@ -5746,6 +6219,8 @@ let currentCode = CORE.isValidCode(params.get('code') || '') ? CORE.normalizeCod
 let currentRole = params.get('role') === 'expert' ? 'expert' : 'defuser';
 let roundArmed = false;
 let revealManual = false;
+let syncExpandedDuringRound = false;
+let pendingConfirm = null;
 let gameState = CORE.createGameState(currentCode);
 let timerHandle = null;
 let lastFrameTime = 0;
@@ -5780,8 +6255,41 @@ function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  if (typeof node.showPopover === 'function') {
+    try { node.showPopover(); } catch {}
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => {
+    if (typeof node.hidePopover === 'function') {
+      try { node.hidePopover(); } catch {}
+    }
+    node.hidden = true;
+  }, 1800);
+}
+
+function confirmAction(titleKey, bodyKey, okKey, onConfirm, onCancel) {
+  pendingConfirm = { onConfirm, onCancel };
+  el('confirmTitle').textContent = tr(titleKey);
+  el('confirmMessage').textContent = tr(bodyKey);
+  el('confirmOkBtn').textContent = tr(okKey);
+  el('confirmCancelBtn').textContent = tr('cancel');
+  if (!confirmDialog.open) confirmDialog.showModal();
+}
+
+function isRoundActive() {
+  return roundArmed && gameState.status === 'playing' && currentRole === 'defuser';
+}
+
+function renderSyncBar() {
+  const active = isRoundActive();
+  const compact = active && !syncExpandedDuringRound;
+  el('syncBar').classList.toggle('is-compact', compact);
+  el('syncCompact').hidden = !active;
+  el('syncExpanded').hidden = compact;
+  el('compactCodeBadge').textContent = currentCode;
+  el('compactRoleBadge').textContent = tr(currentRole === 'expert' ? 'roleExpert' : 'roleDefuser');
+  el('syncExpandBtn').textContent = tr(syncExpandedDuringRound ? 'collapseBar' : 'changeBomb');
+  el('defuserView').classList.toggle('is-armed', active);
 }
 
 function speakerIcon(muted) {
@@ -5845,9 +6353,11 @@ function stopTimer() {
 function startTimer() {
   stopTimer();
   roundArmed = true;
+  syncExpandedDuringRound = false;
   count = 1;
   lastFrameTime = Date.now();
-  lastTickSecond = Math.ceil(gameState.remainingMs / 1000);
+  lastTickSecond = CORE.getRemainingSeconds(gameState.remainingMs);
+  renderSyncBar();
   renderTimer();
   renderStartButton();
   timerHandle = setInterval(() => {
@@ -5860,7 +6370,7 @@ function startTimer() {
     lastFrameTime = now;
     const prevStatus = gameState.status;
     CORE.tickTimer(gameState, dt);
-    const sec = Math.ceil(gameState.remainingMs / 1000);
+    const sec = CORE.getRemainingSeconds(gameState.remainingMs);
     if (sec !== lastTickSecond && sec > 0) {
       lastTickSecond = sec;
       DefuseAudio.tick(sec <= 30);
@@ -5884,10 +6394,11 @@ function loadBomb(code, options = {}) {
   currentCode = CORE.normalizeCode(code);
   el('codeInput').value = currentCode;
   roundArmed = false;
+  syncExpandedDuringRound = false;
   revealManual = Boolean(options.revealManual);
   gameState = CORE.createGameState(currentCode);
   lastTickSecond = gameState.bomb.durationSec;
-  el('defuserView').classList.remove('strike-flash', 'defused-glow');
+  el('defuserView').classList.remove('strike-flash', 'defused-glow', 'is-armed');
   syncUrlSilently();
   renderAll();
 }
@@ -5921,13 +6432,14 @@ function triggerStrikeFlash() {
 function handleRoundEnd() {
   stopTimer();
   roundArmed = false;
+  syncExpandedDuringRound = false;
   if (gameState.status === 'defused') {
     DefuseAudio.defused();
     el('defuserView').classList.add('defused-glow');
     stats.cleared += 1;
     if (isDailyCode(currentCode)) {
       const key = CORE.getLocalDateKey();
-      const leftSec = Math.max(0, Math.round(gameState.remainingMs / 1000));
+      const leftSec = CORE.getRemainingSeconds(gameState.remainingMs);
       const prev = stats.daily[key];
       if (typeof prev !== 'number' || leftSec > prev) stats.daily[key] = leftSec;
     }
@@ -5942,7 +6454,7 @@ function handleRoundEnd() {
 
 function openResultDialog() {
   const won = gameState.status === 'defused';
-  const leftSec = Math.max(0, Math.round(gameState.remainingMs / 1000));
+  const leftSec = CORE.getRemainingSeconds(gameState.remainingMs);
   el('resultTitle').textContent = tr(won ? 'resultDefused' : 'resultExploded');
   el('resultTitle').style.color = won ? '#1f6f43' : '#b42f26';
   el('resultCodeBadge').textContent = currentCode;
@@ -6021,10 +6533,14 @@ function renderTimer() {
 
 function renderStartButton() {
   const btn = el('startBtn');
-  if (gameState.status !== 'playing' || roundArmed) {
+  if (gameState.status !== 'playing') {
+    btn.hidden = false;
     btn.textContent = tr('restartMission');
+  } else if (roundArmed) {
+    btn.hidden = false;
+    btn.textContent = tr('resetMission');
   } else {
-    btn.textContent = tr('startMission');
+    btn.hidden = true;
   }
 }
 
@@ -6166,10 +6682,14 @@ function renderExpertManual() {
     const li = document.createElement('li');
     li.className = 'rule-item' + (revealManual && idx === bomb.modules.wires.activeRuleIndex ? ' reveal-hit' : '');
     const isElse = rule.cond.type === 'else';
-    const condColor = rule.cond.color ? WIRE_COLOR_META[rule.cond.color].hex : null;
-    const tgtColor = rule.target.color ? WIRE_COLOR_META[rule.target.color].hex : null;
-    const condSwatch = condColor ? `<span class="swatch" style="background:${condColor}"></span>` : '';
-    const tgtSwatch = tgtColor ? `<span class="swatch" style="background:${tgtColor}"></span>` : '';
+    const condMeta = rule.cond.color ? WIRE_COLOR_META[rule.cond.color] : null;
+    const tgtMeta = rule.target.color ? WIRE_COLOR_META[rule.target.color] : null;
+    const condSwatch = condMeta
+      ? `<span class="swatch" style="background:${condMeta.hex}"></span><span class="swatch-glyph" aria-hidden="true">${condMeta.glyph}</span>`
+      : '';
+    const tgtSwatch = tgtMeta
+      ? `<span class="swatch" style="background:${tgtMeta.hex}"></span><span class="swatch-glyph" aria-hidden="true">${tgtMeta.glyph}</span>`
+      : '';
     li.innerHTML =
       `<span class="rule-tag">${isElse ? tr('expertElse') : tr('ifPrefix') + ' ' + (idx + 1)}</span>` +
       (isElse ? '' : `<span class="rule-cond">${condSwatch}${formatCond(rule.cond)}</span>`) +
@@ -6205,7 +6725,11 @@ function renderExpertManual() {
   const modBadge = el('expertDialModBadge');
   const modCondText = formatCond({ type: mod.cond });
   const shiftLabel = mod.step > 0 ? tr('expertStepPlus') : tr('expertStepMinus');
-  modBadge.textContent = `${tr('ifPrefix')} ${modCondText}  ${tr('thenArrow')}  ${shiftLabel}`;
+  const shiftTriggered = Boolean(revealManual && bomb.modules.dial.modActive);
+  modBadge.classList.toggle('reveal-hit', shiftTriggered);
+  modBadge.textContent = shiftTriggered
+    ? `${tr('ifPrefix')} ${modCondText}  ${tr('thenArrow')}  ${shiftLabel}  (${bomb.modules.dial.targetFreq} MHz)`
+    : `${tr('ifPrefix')} ${modCondText}  ${tr('thenArrow')}  ${shiftLabel}`;
 
   const wrap = el('expertDialMount');
   const tbl = document.createElement('table');
@@ -6227,7 +6751,15 @@ function renderExpertManual() {
       const td = document.createElement('td');
       td.textContent = CORE.DIAL_FREQS[freqIdx];
       if (revealManual && litCount === bomb.modules.dial.litCount && grp === bomb.modules.dial.group) {
-        td.classList.add('reveal-hit');
+        if (bomb.modules.dial.modActive) {
+          td.classList.add('reveal-base');
+          const badge = document.createElement('span');
+          badge.className = 'reveal-shifted';
+          badge.textContent = `${tr('thenArrow')} ${bomb.modules.dial.targetFreq}`;
+          td.appendChild(badge);
+        } else {
+          td.classList.add('reveal-hit');
+        }
       }
       trEl.appendChild(td);
     });
@@ -6239,11 +6771,14 @@ function renderExpertManual() {
 }
 
 function renderAll() {
-  el('dailyTag').hidden = !isDailyCode(currentCode);
+  const daily = isDailyCode(currentCode);
+  el('dailyTag').hidden = !daily;
+  el('dailyBtn').hidden = daily;
   el('roleDefuserBtn').setAttribute('aria-pressed', String(currentRole === 'defuser'));
   el('roleExpertBtn').setAttribute('aria-pressed', String(currentRole === 'expert'));
   el('defuserView').hidden = currentRole !== 'defuser';
   el('expertView').hidden = currentRole !== 'expert';
+  renderSyncBar();
   renderStatsPill();
   renderCasing();
   renderTimer();
@@ -6265,8 +6800,13 @@ function translate() {
   for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
   el('shareCloseBtn').setAttribute('aria-label', t.close);
   el('resultCloseBtn').setAttribute('aria-label', t.close);
+  el('confirmCloseBtn').setAttribute('aria-label', t.close);
   el('dialPrevBtn').setAttribute('aria-label', t.dialPrev);
   el('dialNextBtn').setAttribute('aria-label', t.dialNext);
+  el('wiresLed').setAttribute('aria-label', tr('wiresStatusAria'));
+  el('keypadLed').setAttribute('aria-label', tr('keypadStatusAria'));
+  el('dialLed').setAttribute('aria-label', tr('dialStatusAria'));
+  el('dialKnob').setAttribute('aria-label', tr('dialKnobAria'));
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
     if (t[key] !== undefined) node.textContent = t[key];
@@ -6318,9 +6858,18 @@ function setupDialDrag() {
     const rect = knob.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const deg = (Math.atan2(clientX - cx, -(clientY - cy)) * 180) / Math.PI;
-    const clamped = Math.max(-125, Math.min(125, deg));
-    const idx = Math.round((clamped + 125) / 50);
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    if (dx * dx + dy * dy < 64) return;
+    const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    let idx;
+    // Prevent ±180° wraparound jump when dragging across 6 o'clock dead zone
+    if (deg > 135 || deg < -135) {
+      idx = lastIdx <= 2 ? 0 : CORE.DIAL_FREQS.length - 1;
+    } else {
+      const clamped = Math.max(-125, Math.min(125, deg));
+      idx = Math.round((clamped + 125) / 50);
+    }
     if (idx !== lastIdx) {
       lastIdx = idx;
       if (CORE.setDialIndex(gameState, idx)) {
@@ -6374,12 +6923,53 @@ el('muteBtn').onclick = () => {
   if (!DefuseAudio.isMuted()) DefuseAudio.dialClick();
 };
 
+el('syncExpandBtn').onclick = () => {
+  DefuseAudio.unlock();
+  syncExpandedDuringRound = !syncExpandedDuringRound;
+  renderSyncBar();
+};
+
+el('confirmOkBtn').onclick = () => {
+  const action = pendingConfirm;
+  pendingConfirm = null;
+  confirmDialog.close();
+  action?.onConfirm?.();
+};
+el('confirmCancelBtn').onclick = () => {
+  const action = pendingConfirm;
+  pendingConfirm = null;
+  confirmDialog.close();
+  action?.onCancel?.();
+};
+confirmDialog.addEventListener('cancel', () => {
+  const action = pendingConfirm;
+  pendingConfirm = null;
+  action?.onCancel?.();
+});
+confirmDialog.addEventListener('close', () => {
+  if (pendingConfirm) {
+    const action = pendingConfirm;
+    pendingConfirm = null;
+    action?.onCancel?.();
+  }
+});
+
 const codeInput = el('codeInput');
 codeInput.addEventListener('input', () => {
   const clean = CORE.normalizeCode(codeInput.value);
   if (codeInput.value !== clean) codeInput.value = clean;
   if (clean.length === 4 && clean !== currentCode) {
     DefuseAudio.unlock();
+    if (isRoundActive()) {
+      confirmAction(
+        'confirmChangeTitle',
+        'confirmChangeBody',
+        'confirmChangeOk',
+        () => { DefuseAudio.keyPress(); loadBomb(clean); },
+        () => { codeInput.value = currentCode; }
+      );
+      return;
+    }
     DefuseAudio.keyPress();
     loadBomb(clean);
   }
@@ -6390,17 +6980,31 @@ codeInput.addEventListener('blur', () => {
 
 el('dailyBtn').onclick = () => {
   DefuseAudio.unlock();
-  DefuseAudio.keyPress();
-  loadBomb(CORE.getDailyCode());
-  showToast(tr('statusDailyNote'));
+  const apply = () => {
+    DefuseAudio.keyPress();
+    loadBomb(CORE.getDailyCode());
+    showToast(tr('statusDailyNote'));
+  };
+  if (isRoundActive()) {
+    confirmAction('confirmChangeTitle', 'confirmChangeBody', 'confirmChangeOk', apply);
+  } else {
+    apply();
+  }
 };
 
 el('newCodeBtn').onclick = () => {
   DefuseAudio.unlock();
-  DefuseAudio.keyPress();
-  let next = CORE.randomCode();
-  if (next === currentCode) next = CORE.randomCode();
-  loadBomb(next);
+  const apply = () => {
+    DefuseAudio.keyPress();
+    let next = CORE.randomCode();
+    if (next === currentCode) next = CORE.randomCode();
+    loadBomb(next);
+  };
+  if (isRoundActive()) {
+    confirmAction('confirmChangeTitle', 'confirmChangeBody', 'confirmChangeOk', apply);
+  } else {
+    apply();
+  }
 };
 
 el('roleDefuserBtn').onclick = () => {
@@ -6413,6 +7017,13 @@ el('roleDefuserBtn').onclick = () => {
 
 el('roleExpertBtn').onclick = () => {
   DefuseAudio.unlock();
+  if (isRoundActive()) {
+    confirmAction('confirmSwitchTitle', 'confirmSwitchBody', 'confirmSwitchOk', () => {
+      currentRole = 'expert';
+      loadBomb(currentCode);
+    });
+    return;
+  }
   currentRole = 'expert';
   stopTimer();
   roundArmed = false;
@@ -6422,11 +7033,13 @@ el('roleExpertBtn').onclick = () => {
 
 el('startBtn').onclick = () => {
   DefuseAudio.unlock();
-  if (gameState.status !== 'playing' || roundArmed) {
-    loadBomb(currentCode);
+  if (isRoundActive()) {
+    confirmAction('confirmResetTitle', 'confirmResetBody', 'confirmResetOk', () => {
+      loadBomb(currentCode);
+    });
+    return;
   }
-  startTimer();
-  DefuseAudio.tick(false);
+  loadBomb(currentCode);
 };
 
 el('dialPrevBtn').onclick = () => stepDial(-1);

@@ -44,54 +44,64 @@
       </div>
     </header>
 
-    <section class="sync-bar" aria-label="Mission code sync">
-      <div class="sync-row sync-code-row">
-        <label class="code-field" for="codeInput">
-          <span class="field-caption" data-text="missionCode">Mission Code</span>
-          <input id="codeInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="4" value="K7M2" dir="ltr">
-        </label>
-        <span id="dailyTag" class="pill-badge" data-text="dailyBadge" hidden>DAILY</span>
-        <div class="sync-actions">
-          <button id="dailyBtn" class="chip-btn" type="button" data-text="dailyBtn">Daily</button>
-          <button id="newCodeBtn" class="chip-btn" type="button" data-text="newCode">New</button>
-          <button id="shareBtn" class="chip-btn accent-outline" type="button" data-text="shareBtn">Share / QR</button>
+    <section id="syncBar" class="sync-bar" aria-label="Mission code sync">
+      <div id="syncCompact" class="sync-compact" hidden>
+        <div class="compact-info">
+          <span id="compactCodeBadge" class="pill-code" dir="ltr">K7M2</span>
+          <span id="compactRoleBadge" class="compact-role" data-text="roleDefuser">Defuser</span>
+        </div>
+        <button id="syncExpandBtn" class="chip-btn compact-btn" type="button" data-text="changeBomb">Code / Role</button>
+      </div>
+      <div id="syncExpanded" class="sync-expanded">
+        <div class="sync-row sync-code-row">
+          <label class="code-field" for="codeInput">
+            <span class="field-caption" data-text="missionCode">Mission Code</span>
+            <input id="codeInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="4" value="K7M2" dir="ltr">
+          </label>
+          <span id="dailyTag" class="pill-badge" data-text="dailyBadge" hidden>DAILY</span>
+          <div class="sync-actions">
+            <button id="dailyBtn" class="chip-btn" type="button" data-text="dailyBtn">Daily</button>
+            <button id="newCodeBtn" class="chip-btn" type="button" data-text="newCode">New</button>
+            <button id="shareBtn" class="chip-btn accent-outline" type="button" data-text="shareBtn">Teammate QR</button>
+          </div>
+        </div>
+        <div class="sync-row sync-role-row">
+          <div class="role-switch" role="group" aria-label="Role">
+            <button id="roleDefuserBtn" class="role-btn" type="button" aria-pressed="true" data-text="roleDefuser">Defuser</button>
+            <button id="roleExpertBtn" class="role-btn" type="button" aria-pressed="false" data-text="roleExpert">Expert</button>
+          </div>
+          <span id="statsSummary" class="stats-pill" dir="ltr"></span>
         </div>
       </div>
-      <div class="sync-row sync-role-row">
-        <div class="role-switch" role="group" aria-label="Role">
-          <button id="roleDefuserBtn" class="role-btn" type="button" aria-pressed="true" data-text="roleDefuser">Defuser</button>
-          <button id="roleExpertBtn" class="role-btn" type="button" aria-pressed="false" data-text="roleExpert">Expert</button>
-        </div>
-        <span id="statsSummary" class="stats-pill" dir="ltr"></span>
-      </div>
-      <p id="syncHint" class="sync-hint" data-text="codeHint">Enter the same 4-char code on both phones. Zero network required.</p>
     </section>
 
     <section id="defuserView" class="bomb-chassis" aria-label="Defuser bomb unit">
-      <div class="casing-rail">
-        <div class="casing-tag">
-          <span class="tag-k" data-text="serialLabel">SN</span>
-          <strong id="casingSerial" class="tag-v" dir="ltr">A4K9</strong>
+      <div class="hud-sticky">
+        <div class="casing-rail">
+          <div class="casing-tag">
+            <span class="tag-k" data-text="serialLabel">SN</span>
+            <strong id="casingSerial" class="tag-v" dir="ltr">A4K9</strong>
+          </div>
+          <div class="casing-tag">
+            <span class="tag-k" data-text="batLabel">BAT</span>
+            <span id="casingBatteries" class="bat-group" aria-label="Batteries"></span>
+          </div>
+          <div id="casingIndicators" class="ind-group"></div>
         </div>
-        <div class="casing-tag">
-          <span class="tag-k" data-text="batLabel">BAT</span>
-          <span id="casingBatteries" class="bat-group" aria-label="Batteries"></span>
-        </div>
-        <div id="casingIndicators" class="ind-group"></div>
-      </div>
 
-      <div class="timer-bar">
-        <div class="timer-readout-wrap">
-          <output id="timerDisplay" class="led-clock" dir="ltr">03:00</output>
-          <span id="roundStatusText" class="round-status" data-text="statusIdle">Ready</span>
-        </div>
-        <div class="strikes-wrap">
-          <span class="tag-k" data-text="strikesLabel">STRIKES</span>
-          <div id="strikeLeds" class="strike-leds" dir="ltr"></div>
-        </div>
-        <div class="timer-cta">
-          <button id="startBtn" class="primary-btn" type="button" data-text="startMission">Arm &amp; Start</button>
-          <span id="progressPill" class="progress-pill" dir="ltr">0/3</span>
+        <div class="timer-bar">
+          <div class="timer-readout-wrap">
+            <output id="timerDisplay" class="led-clock" dir="ltr">03:00</output>
+            <span id="roundStatusText" class="round-status" data-text="statusIdle">Ready</span>
+          </div>
+          <div class="strikes-wrap">
+            <span class="tag-k" data-text="strikesLabel">STRIKES</span>
+            <div id="strikeLeds" class="strike-leds" dir="ltr"></div>
+          </div>
+          <div class="timer-cta">
+            <span id="progressPill" class="progress-pill" dir="ltr">0/3</span>
+            <button id="startBtn" class="ghost-btn" type="button" data-text="resetMission" hidden>Reset</button>
+          </div>
         </div>
       </div>
 
@@ -186,7 +196,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -194,6 +204,7 @@
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
     <p data-text="helpOverview"></p>
+    <p class="dialog-note" data-text="codeHint"></p>
     <p class="dialog-note" data-text="soundHint"></p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
@@ -266,6 +277,18 @@
       <button id="retrySameBtn" class="chip-btn" type="button" data-text="retrySame">Retry Code</button>
       <button id="playNewBtn" class="chip-btn" type="button" data-text="playNew">New Bomb</button>
       <button id="inspectManualBtn" class="chip-btn" type="button" data-text="inspectManual">View Manual</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle" data-text="confirmResetTitle">Reset this bomb?</h2>
+      <button id="confirmCloseBtn" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p id="confirmMessage" class="dialog-note"></p>
+    <div class="dialog-actions">
+      <button id="confirmCancelBtn" class="chip-btn" type="button" data-text="cancel">Cancel</button>
+      <button id="confirmOkBtn" class="danger-btn" type="button" data-text="confirmResetOk">Reset</button>
     </div>
   </dialog>
 </body>

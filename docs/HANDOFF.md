@@ -2,7 +2,7 @@
 
 ## 目標與使用情境
 
-- 《零連線雙機密語拆彈 Code Defuse》（`v001 · Beta`）：雙人雙機、零伺服器／零 WebRTC／完全可離線運作的合作拆彈遊戲。
+- 《零連線雙機密語拆彈 Code Defuse》（`v002 · Beta`）：雙人雙機、零伺服器／零 WebRTC／完全可離線運作的合作拆彈遊戲。
 - 兩台手機只需輸入同一組 4 碼英數任務代碼（如 `K7M2`），透過 `hashSeed`（FNV-1a）→ `mulberry32` 確定性種子生成完全對應的炸彈與決策樹手冊。
 - 支援**拆彈員（Defuser）**與**手冊員（Expert）**雙視角切換、一鍵產生新代碼＋本機離線 QR／連結直開手冊員視角（`?code=XXXX&role=expert`）、每日固定挑戰（本地日期種子）、通關剩餘秒數戰報複製與本地通關／今日最佳紀錄。
 - 裝置目標：手機直握（`390×844`）與桌機瀏覽器（`1280×800`）雙端適配，純靜態 HTML/CSS/JS，零外部 CDN／圖片／音檔。
@@ -20,12 +20,12 @@
 - `tools/directory-names.json`：已補齊全部 18 語系在地化名稱。
 - `tools/icons.mjs`：原創程式生成 `icons/app-{180,192,512}.png`（深灰金屬機殼、LED 條與剪斷紅線）。
 - 資料保存（`localStorage` 僅用 `getItem`/`setItem`/`removeItem`）：`code-defuse.language`、`code-defuse.muted`、`code-defuse.stats`。
-- 版號：`version.js` 維持 `const RELEASE = 'v001';`，UI 顯示 `v001 · Beta`。
+- 版號：`version.js` 維持 `const RELEASE = 'v002';`，UI 顯示 `v002 · Beta`。
 - 快取：`sw.js` 已納入所有靜態資源（含 `game-core.js`、`symbols.js`、`audio.js`、`qr.js`），瀏覽器與獨立安裝版快取隔離。
 
 ## 單檔離線版產生與驗收、授權和素材來源
 
-- 執行 `node tools/prepare-preview.mjs` 產生 `offline.html` 並同步 `v001`。
+- 執行 `node tools/prepare-preview.mjs` 產生 `offline.html` 並同步 `v002`。
 - `qr.js`（`@paulmillr/qr` MIT）已於 `docs/RIGHTS.md` 與 `qr.js` 檔頭完整署名。
 - 無 `.github/workflows/verify.yml`（已依指示移除以避免本機 token 缺少 workflow scope 阻擋 push）。
 
@@ -50,7 +50,11 @@ node tools/preview.mjs
 
 ## 已測項目與結果、實機待測項目
 
-- 待執行並回報：`prepare-preview.mjs`、`node --test tools/verify.mjs`、`node --check`、核心邏輯單元測試、`1280×800` 與 `390×844` 無頭溢位檢查。
+- **v002（2026-12-26 依 `docs/REVIEW.md` 修繕）**：
+  - 移除待命冗餘綠色「開始／重來」主按鈕並改為低調線框「放棄重來」，進行中所有破壞性操作（重設、切角至手冊員、換題、每日、輸入新 4 碼）改走 `<dialog id="confirmDialog">` 二次確認，切角至手冊員同步重置本局以防作弊暫停。
+  - 手機首屏減噪與吸頂：移除常駐 `#syncHint`（移入 `#helpDialog`）、已是每日題時自動隱藏重複 `#dailyBtn`、開局後 `.sync-bar` 自動收折為單行狀態列、`.casing-rail` 與精簡 `.timer-bar` 包為 `.hud-sticky` 吸頂固定。
+  - 修復「檢視手冊」頻率表條件偏移未標示問題（高亮 `#expertDialModBadge`、基礎格虛線標示＋內嵌偏移結果）、手冊電線規則補上色盲幾何標記、統一 `formatClock`/`formatReport`/`stats.daily` 秒數取整邏輯（`CORE.getRemainingSeconds`）、修正旋鈕跨越 6 點鐘方向 `atan2` 跳變、補齊無障礙標籤多語翻譯、`#toast` 升級 `popover="manual"` Top Layer 顯示、分享鍵改為「邀隊友 / QR」。
+  - 測試驗證通過：`node tools/prepare-preview.mjs`（`v002`）、`node --check`、`node --test tools/verify.mjs`（19/19）、`stability-lint.mjs`（0 error / 0 warn）、`stability-smoke.mjs`（5/5 gates）。
 - 實機待測：iOS Safari / Android Chrome 主畫面安裝、兩支實體手機斷網同步實玩、WebAudio 實際音量與震動體感、實機 QR 掃描跳轉。
 
 ## 已知限制與下一步

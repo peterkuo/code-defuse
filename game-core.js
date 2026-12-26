@@ -488,8 +488,12 @@
     return state.status;
   }
 
+  function getRemainingSeconds(ms) {
+    return Math.max(0, Math.ceil(ms / 1000));
+  }
+
   function formatClock(ms) {
-    const clamped = Math.max(0, Math.ceil(ms / 1000));
+    const clamped = getRemainingSeconds(ms);
     const min = Math.floor(clamped / 60);
     const sec = clamped % 60;
     return String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
@@ -497,7 +501,7 @@
 
   function formatReport(state, options = {}) {
     const code = state.bomb.code;
-    const secs = Math.max(0, Math.round(state.remainingMs / 1000));
+    const secs = getRemainingSeconds(state.remainingMs);
     const dailyTag = options.isDaily ? ' [DAILY]' : '';
     const icon = state.status === 'defused' ? 'DEFUSED' : 'BOOM';
     const url = options.url || `https://peterkuo.github.io/code-defuse/?code=${code}`;
@@ -536,6 +540,7 @@
     setDialIndex,
     lockDial,
     tickTimer,
+    getRemainingSeconds,
     formatClock,
     formatReport
   };

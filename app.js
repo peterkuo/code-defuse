@@ -10,6 +10,7 @@ const language = el('language');
 const helpDialog = el('helpDialog');
 const shareDialog = el('shareDialog');
 const resultDialog = el('resultDialog');
+const confirmDialog = el('confirmDialog');
 
 // Used by site.js canApplyUpdate(): 0 when idle/finished, 1 when bomb round actively ticking.
 let count = 0;
@@ -41,6 +42,8 @@ let currentCode = CORE.isValidCode(params.get('code') || '') ? CORE.normalizeCod
 let currentRole = params.get('role') === 'expert' ? 'expert' : 'defuser';
 let roundArmed = false;
 let revealManual = false;
+let syncExpandedDuringRound = false;
+let pendingConfirm = null;
 let gameState = CORE.createGameState(currentCode);
 let timerHandle = null;
 let lastFrameTime = 0;
@@ -75,8 +78,41 @@ function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  if (typeof node.showPopover === 'function') {
+    try { node.showPopover(); } catch {}
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => {
+    if (typeof node.hidePopover === 'function') {
+      try { node.hidePopover(); } catch {}
+    }
+    node.hidden = true;
+  }, 1800);
+}
+
+function confirmAction(titleKey, bodyKey, okKey, onConfirm, onCancel) {
+  pendingConfirm = { onConfirm, onCancel };
+  el('confirmTitle').textContent = tr(titleKey);
+  el('confirmMessage').textContent = tr(bodyKey);
+  el('confirmOkBtn').textContent = tr(okKey);
+  el('confirmCancelBtn').textContent = tr('cancel');
+  if (!confirmDialog.open) confirmDialog.showModal();
+}
+
+function isRoundActive() {
+  return roundArmed && gameState.status === 'playing' && currentRole === 'defuser';
+}
+
+function renderSyncBar() {
+  const active = isRoundActive();
+  const compact = active && !syncExpandedDuringRound;
+  el('syncBar').classList.toggle('is-compact', compact);
+  el('syncCompact').hidden = !active;
+  el('syncExpanded').hidden = compact;
+  el('compactCodeBadge').textContent = currentCode;
+  el('compactRoleBadge').textContent = tr(currentRole === 'expert' ? 'roleExpert' : 'roleDefuser');
+  el('syncExpandBtn').textContent = tr(syncExpandedDuringRound ? 'collapseBar' : 'changeBomb');
+  el('defuserView').classList.toggle('is-armed', active);
 }
 
 function speakerIcon(muted) {
@@ -140,9 +176,11 @@ function stopTimer() {
 function startTimer() {
   stopTimer();
   roundArmed = true;
+  syncExpandedDuringRound = false;
   count = 1;
   lastFrameTime = Date.now();
-  lastTickSecond = Math.ceil(gameState.remainingMs / 1000);
+  lastTickSecond = CORE.getRemainingSeconds(gameState.remainingMs);
+  renderSyncBar();
   renderTimer();
   renderStartButton();
   timerHandle = setInterval(() => {
@@ -155,7 +193,7 @@ function startTimer() {
     lastFrameTime = now;
     const prevStatus = gameState.status;
     CORE.tickTimer(gameState, dt);
-    const sec = Math.ceil(gameState.remainingMs / 1000);
+    const sec = CORE.getRemainingSeconds(gameState.remainingMs);
     if (sec !== lastTickSecond && sec > 0) {
       lastTickSecond = sec;
       DefuseAudio.tick(sec <= 30);
@@ -179,10 +217,11 @@ function loadBomb(code, options = {}) {
   currentCode = CORE.normalizeCode(code);
   el('codeInput').value = currentCode;
   roundArmed = false;
+  syncExpandedDuringRound = false;
   revealManual = Boolean(options.revealManual);
   gameState = CORE.createGameState(currentCode);
   lastTickSecond = gameState.bomb.durationSec;
-  el('defuserView').classList.remove('strike-flash', 'defused-glow');
+  el('defuserView').classList.remove('strike-flash', 'defused-glow', 'is-armed');
   syncUrlSilently();
   renderAll();
 }
@@ -216,13 +255,14 @@ function triggerStrikeFlash() {
 function handleRoundEnd() {
   stopTimer();
   roundArmed = false;
+  syncExpandedDuringRound = false;
   if (gameState.status === 'defused') {
     DefuseAudio.defused();
     el('defuserView').classList.add('defused-glow');
     stats.cleared += 1;
     if (isDailyCode(currentCode)) {
       const key = CORE.getLocalDateKey();
-      const leftSec = Math.max(0, Math.round(gameState.remainingMs / 1000));
+      const leftSec = CORE.getRemainingSeconds(gameState.remainingMs);
       const prev = stats.daily[key];
       if (typeof prev !== 'number' || leftSec > prev) stats.daily[key] = leftSec;
     }
@@ -237,7 +277,7 @@ function handleRoundEnd() {
 
 function openResultDialog() {
   const won = gameState.status === 'defused';
-  const leftSec = Math.max(0, Math.round(gameState.remainingMs / 1000));
+  const leftSec = CORE.getRemainingSeconds(gameState.remainingMs);
   el('resultTitle').textContent = tr(won ? 'resultDefused' : 'resultExploded');
   el('resultTitle').style.color = won ? '#1f6f43' : '#b42f26';
   el('resultCodeBadge').textContent = currentCode;
@@ -316,10 +356,14 @@ function renderTimer() {
 
 function renderStartButton() {
   const btn = el('startBtn');
-  if (gameState.status !== 'playing' || roundArmed) {
+  if (gameState.status !== 'playing') {
+    btn.hidden = false;
     btn.textContent = tr('restartMission');
+  } else if (roundArmed) {
+    btn.hidden = false;
+    btn.textContent = tr('resetMission');
   } else {
-    btn.textContent = tr('startMission');
+    btn.hidden = true;
   }
 }
 
@@ -461,10 +505,14 @@ function renderExpertManual() {
     const li = document.createElement('li');
     li.className = 'rule-item' + (revealManual && idx === bomb.modules.wires.activeRuleIndex ? ' reveal-hit' : '');
     const isElse = rule.cond.type === 'else';
-    const condColor = rule.cond.color ? WIRE_COLOR_META[rule.cond.color].hex : null;
-    const tgtColor = rule.target.color ? WIRE_COLOR_META[rule.target.color].hex : null;
-    const condSwatch = condColor ? `<span class="swatch" style="background:${condColor}"></span>` : '';
-    const tgtSwatch = tgtColor ? `<span class="swatch" style="background:${tgtColor}"></span>` : '';
+    const condMeta = rule.cond.color ? WIRE_COLOR_META[rule.cond.color] : null;
+    const tgtMeta = rule.target.color ? WIRE_COLOR_META[rule.target.color] : null;
+    const condSwatch = condMeta
+      ? `<span class="swatch" style="background:${condMeta.hex}"></span><span class="swatch-glyph" aria-hidden="true">${condMeta.glyph}</span>`
+      : '';
+    const tgtSwatch = tgtMeta
+      ? `<span class="swatch" style="background:${tgtMeta.hex}"></span><span class="swatch-glyph" aria-hidden="true">${tgtMeta.glyph}</span>`
+      : '';
     li.innerHTML =
       `<span class="rule-tag">${isElse ? tr('expertElse') : tr('ifPrefix') + ' ' + (idx + 1)}</span>` +
       (isElse ? '' : `<span class="rule-cond">${condSwatch}${formatCond(rule.cond)}</span>`) +
@@ -500,7 +548,11 @@ function renderExpertManual() {
   const modBadge = el('expertDialModBadge');
   const modCondText = formatCond({ type: mod.cond });
   const shiftLabel = mod.step > 0 ? tr('expertStepPlus') : tr('expertStepMinus');
-  modBadge.textContent = `${tr('ifPrefix')} ${modCondText}  ${tr('thenArrow')}  ${shiftLabel}`;
+  const shiftTriggered = Boolean(revealManual && bomb.modules.dial.modActive);
+  modBadge.classList.toggle('reveal-hit', shiftTriggered);
+  modBadge.textContent = shiftTriggered
+    ? `${tr('ifPrefix')} ${modCondText}  ${tr('thenArrow')}  ${shiftLabel}  (${bomb.modules.dial.targetFreq} MHz)`
+    : `${tr('ifPrefix')} ${modCondText}  ${tr('thenArrow')}  ${shiftLabel}`;
 
   const wrap = el('expertDialMount');
   const tbl = document.createElement('table');
@@ -522,7 +574,15 @@ function renderExpertManual() {
       const td = document.createElement('td');
       td.textContent = CORE.DIAL_FREQS[freqIdx];
       if (revealManual && litCount === bomb.modules.dial.litCount && grp === bomb.modules.dial.group) {
-        td.classList.add('reveal-hit');
+        if (bomb.modules.dial.modActive) {
+          td.classList.add('reveal-base');
+          const badge = document.createElement('span');
+          badge.className = 'reveal-shifted';
+          badge.textContent = `${tr('thenArrow')} ${bomb.modules.dial.targetFreq}`;
+          td.appendChild(badge);
+        } else {
+          td.classList.add('reveal-hit');
+        }
       }
       trEl.appendChild(td);
     });
@@ -534,11 +594,14 @@ function renderExpertManual() {
 }
 
 function renderAll() {
-  el('dailyTag').hidden = !isDailyCode(currentCode);
+  const daily = isDailyCode(currentCode);
+  el('dailyTag').hidden = !daily;
+  el('dailyBtn').hidden = daily;
   el('roleDefuserBtn').setAttribute('aria-pressed', String(currentRole === 'defuser'));
   el('roleExpertBtn').setAttribute('aria-pressed', String(currentRole === 'expert'));
   el('defuserView').hidden = currentRole !== 'defuser';
   el('expertView').hidden = currentRole !== 'expert';
+  renderSyncBar();
   renderStatsPill();
   renderCasing();
   renderTimer();
@@ -560,8 +623,13 @@ function translate() {
   for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
   el('shareCloseBtn').setAttribute('aria-label', t.close);
   el('resultCloseBtn').setAttribute('aria-label', t.close);
+  el('confirmCloseBtn').setAttribute('aria-label', t.close);
   el('dialPrevBtn').setAttribute('aria-label', t.dialPrev);
   el('dialNextBtn').setAttribute('aria-label', t.dialNext);
+  el('wiresLed').setAttribute('aria-label', tr('wiresStatusAria'));
+  el('keypadLed').setAttribute('aria-label', tr('keypadStatusAria'));
+  el('dialLed').setAttribute('aria-label', tr('dialStatusAria'));
+  el('dialKnob').setAttribute('aria-label', tr('dialKnobAria'));
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
     if (t[key] !== undefined) node.textContent = t[key];
@@ -613,9 +681,18 @@ function setupDialDrag() {
     const rect = knob.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const deg = (Math.atan2(clientX - cx, -(clientY - cy)) * 180) / Math.PI;
-    const clamped = Math.max(-125, Math.min(125, deg));
-    const idx = Math.round((clamped + 125) / 50);
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    if (dx * dx + dy * dy < 64) return;
+    const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    let idx;
+    // Prevent ±180° wraparound jump when dragging across 6 o'clock dead zone
+    if (deg > 135 || deg < -135) {
+      idx = lastIdx <= 2 ? 0 : CORE.DIAL_FREQS.length - 1;
+    } else {
+      const clamped = Math.max(-125, Math.min(125, deg));
+      idx = Math.round((clamped + 125) / 50);
+    }
     if (idx !== lastIdx) {
       lastIdx = idx;
       if (CORE.setDialIndex(gameState, idx)) {
@@ -669,12 +746,53 @@ el('muteBtn').onclick = () => {
   if (!DefuseAudio.isMuted()) DefuseAudio.dialClick();
 };
 
+el('syncExpandBtn').onclick = () => {
+  DefuseAudio.unlock();
+  syncExpandedDuringRound = !syncExpandedDuringRound;
+  renderSyncBar();
+};
+
+el('confirmOkBtn').onclick = () => {
+  const action = pendingConfirm;
+  pendingConfirm = null;
+  confirmDialog.close();
+  action?.onConfirm?.();
+};
+el('confirmCancelBtn').onclick = () => {
+  const action = pendingConfirm;
+  pendingConfirm = null;
+  confirmDialog.close();
+  action?.onCancel?.();
+};
+confirmDialog.addEventListener('cancel', () => {
+  const action = pendingConfirm;
+  pendingConfirm = null;
+  action?.onCancel?.();
+});
+confirmDialog.addEventListener('close', () => {
+  if (pendingConfirm) {
+    const action = pendingConfirm;
+    pendingConfirm = null;
+    action?.onCancel?.();
+  }
+});
+
 const codeInput = el('codeInput');
 codeInput.addEventListener('input', () => {
   const clean = CORE.normalizeCode(codeInput.value);
   if (codeInput.value !== clean) codeInput.value = clean;
   if (clean.length === 4 && clean !== currentCode) {
     DefuseAudio.unlock();
+    if (isRoundActive()) {
+      confirmAction(
+        'confirmChangeTitle',
+        'confirmChangeBody',
+        'confirmChangeOk',
+        () => { DefuseAudio.keyPress(); loadBomb(clean); },
+        () => { codeInput.value = currentCode; }
+      );
+      return;
+    }
     DefuseAudio.keyPress();
     loadBomb(clean);
   }
@@ -685,17 +803,31 @@ codeInput.addEventListener('blur', () => {
 
 el('dailyBtn').onclick = () => {
   DefuseAudio.unlock();
-  DefuseAudio.keyPress();
-  loadBomb(CORE.getDailyCode());
-  showToast(tr('statusDailyNote'));
+  const apply = () => {
+    DefuseAudio.keyPress();
+    loadBomb(CORE.getDailyCode());
+    showToast(tr('statusDailyNote'));
+  };
+  if (isRoundActive()) {
+    confirmAction('confirmChangeTitle', 'confirmChangeBody', 'confirmChangeOk', apply);
+  } else {
+    apply();
+  }
 };
 
 el('newCodeBtn').onclick = () => {
   DefuseAudio.unlock();
-  DefuseAudio.keyPress();
-  let next = CORE.randomCode();
-  if (next === currentCode) next = CORE.randomCode();
-  loadBomb(next);
+  const apply = () => {
+    DefuseAudio.keyPress();
+    let next = CORE.randomCode();
+    if (next === currentCode) next = CORE.randomCode();
+    loadBomb(next);
+  };
+  if (isRoundActive()) {
+    confirmAction('confirmChangeTitle', 'confirmChangeBody', 'confirmChangeOk', apply);
+  } else {
+    apply();
+  }
 };
 
 el('roleDefuserBtn').onclick = () => {
@@ -708,6 +840,13 @@ el('roleDefuserBtn').onclick = () => {
 
 el('roleExpertBtn').onclick = () => {
   DefuseAudio.unlock();
+  if (isRoundActive()) {
+    confirmAction('confirmSwitchTitle', 'confirmSwitchBody', 'confirmSwitchOk', () => {
+      currentRole = 'expert';
+      loadBomb(currentCode);
+    });
+    return;
+  }
   currentRole = 'expert';
   stopTimer();
   roundArmed = false;
@@ -717,11 +856,13 @@ el('roleExpertBtn').onclick = () => {
 
 el('startBtn').onclick = () => {
   DefuseAudio.unlock();
-  if (gameState.status !== 'playing' || roundArmed) {
-    loadBomb(currentCode);
+  if (isRoundActive()) {
+    confirmAction('confirmResetTitle', 'confirmResetBody', 'confirmResetOk', () => {
+      loadBomb(currentCode);
+    });
+    return;
   }
-  startTimer();
-  DefuseAudio.tick(false);
+  loadBomb(currentCode);
 };
 
 el('dialPrevBtn').onclick = () => stepDial(-1);
