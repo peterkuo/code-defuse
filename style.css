@@ -31,6 +31,7 @@
 
 * { box-sizing: border-box; }
 html, body { max-width: 100%; overflow-x: clip; }
+html { scroll-padding-top: 140px; }
 body {
   margin: 0;
   padding:
@@ -333,15 +334,17 @@ button:active { filter: brightness(0.93); }
 }
 
 .hud-sticky {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 20;
   background: var(--chassis);
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 2px 0 4px;
   border-radius: 12px;
+}
+.bomb-chassis.is-armed .hud-sticky {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
 }
 
 .casing-rail {
@@ -529,6 +532,7 @@ button:active { filter: brightness(0.93); }
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  scroll-margin-top: 140px;
 }
 .module-card.solved { border-color: #2f7d4c; }
 .module-head {

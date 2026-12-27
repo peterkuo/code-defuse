@@ -20,7 +20,7 @@
 - `tools/directory-names.json`：已補齊全部 18 語系在地化名稱。
 - `tools/icons.mjs`：原創程式生成 `icons/app-{180,192,512}.png`（深灰金屬機殼、LED 條與剪斷紅線）。
 - 資料保存（`localStorage` 僅用 `getItem`/`setItem`/`removeItem`）：`code-defuse.language`、`code-defuse.muted`、`code-defuse.stats`。
-- 版號：`version.js` 維持 `const RELEASE = 'v002';`，UI 顯示 `v002 · Beta`。
+- 版號：`version.js` 維持 `const RELEASE = 'v003';`，UI 顯示 `v003 · Beta`。
 - 快取：`sw.js` 已納入所有靜態資源（含 `game-core.js`、`symbols.js`、`audio.js`、`qr.js`），瀏覽器與獨立安裝版快取隔離。
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -50,6 +50,9 @@ node tools/preview.mjs
 
 ## 已測項目與結果、實機待測項目
 
+- **v003（2026-12-27 Wave 3 煙霧測試修復）**：
+  - `style.css`：將 `.hud-sticky` 的 `position: sticky` 限縮於 `.bomb-chassis.is-armed .hud-sticky`（僅拆彈進行中吸頂，待機狀態不再壓住上方電線模組），並於 `html` 與 `.module-card` 補 `scroll-padding-top` / `scroll-margin-top: 140px` 防止焦點捲動被遮擋；重建 `offline.html`（`v003`）。
+  - 測試驗證通過：`stability-lint.mjs`（0 error / 2 warn）、`node --test tools/verify.mjs`（19/19）、`stability-smoke.mjs`（8/8 gates）。
 - **v002（2026-12-26 依 `docs/REVIEW.md` 修繕）**：
   - 移除待命冗餘綠色「開始／重來」主按鈕並改為低調線框「放棄重來」，進行中所有破壞性操作（重設、切角至手冊員、換題、每日、輸入新 4 碼）改走 `<dialog id="confirmDialog">` 二次確認，切角至手冊員同步重置本局以防作弊暫停。
   - 手機首屏減噪與吸頂：移除常駐 `#syncHint`（移入 `#helpDialog`）、已是每日題時自動隱藏重複 `#dailyBtn`、開局後 `.sync-bar` 自動收折為單行狀態列、`.casing-rail` 與精簡 `.timer-bar` 包為 `.hud-sticky` 吸頂固定。
